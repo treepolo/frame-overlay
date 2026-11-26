@@ -996,7 +996,7 @@ class App:
         """把影片檔拖進視窗，等同於用「選擇…」選取輸入影片。"""
         paths = self.root.tk.splitlist(event.data)
         if paths and os.path.isfile(paths[0]):
-            p = paths[0]
+            p = os.path.normpath(paths[0])
             self.vars["input"].set(p)
             self.sync_output(p)
             self.load_video(p)
@@ -1007,6 +1007,7 @@ class App:
     def pick_input(self):
         p = filedialog.askopenfilename(filetypes=[("影片", "*.mp4 *.mov *.mkv *.avi"), ("所有檔案", "*.*")])
         if p:
+            p = os.path.normpath(p)
             self.vars["input"].set(p)
             self.sync_output(p)
             self.load_video(p)
