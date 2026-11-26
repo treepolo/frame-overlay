@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import collections
 import hashlib
 import math
@@ -1015,8 +1016,18 @@ class App:
         if not input_path:
             return
         folder = os.path.dirname(input_path)
+        # 從手機等可攜式裝置拖入時，Windows 會把檔案暫存到 INetCache / Temp，
+        # 那裡不適合放輸出，改用「影片」資料夾。
+        low = folder.replace("/", "\\").lower()
+        temp_dirs = [os.path.normcase(os.path.abspath(tempfile.gettempdir())),
+                     os.path.normcase(os.path.abspath(os.environ.get("TEMP", "")))]
+        in_temp = ("\\inetcache\\" in low or "\\temp\\" in low or
+                   any(t and os.path.normcase(os.path.abspath(folder)).startswith(t) for t in temp_dirs))
+        if in_temp:
+            folder = os.path.join(os.path.expanduser("~"), "Videos")
+            os.makedirs(folder, exist_ok=True)
         stem = os.path.splitext(os.path.basename(input_path))[0]
-        self.vars["output"].set(os.path.join(folder, stem + "_標註.mp4"))
+        self.vars["output"].set(os.path.normpath(os.path.join(folder, stem + "_標註.mp4")))
 
     def pick_output(self):
         p = filedialog.asksaveasfilename(defaultextension=".mp4", filetypes=[("MP4", "*.mp4")])
